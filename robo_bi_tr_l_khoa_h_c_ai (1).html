@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robo Bi - Trợ Lý Khoa Học AI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Marked.js để format câu trả lời Markdown gọn gàng -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        sci: {
+                            lightBg: '#F8FAFC',
+                            darkBg: '#0F172A',
+                            darkSurface: '#1E293B',
+                            primary: '#0284C7',
+                            accent: '#2563EB',
+                            cyan: '#38BDF8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Nền lưới tọa độ khoa học mờ */
+        .sci-grid-bg {
+            background-size: 32px 32px;
+            background-image: 
+                linear-gradient(to right, rgba(2, 132, 199, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(2, 132, 199, 0.06) 1px, transparent 1px);
+        }
+        .dark .sci-grid-bg {
+            background-image: 
+                linear-gradient(to right, rgba(56, 189, 248, 0.07) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(56, 189, 248, 0.07) 1px, transparent 1px);
+        }
+
+        /* Hiệu ứng quay nhẹ cho quỹ đạo nguyên tử */
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+            animation: spin-slow 24s linear infinite;
+        }
+
+        /* Tùy chỉnh thanh cuộn */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(2, 132, 199, 0.3);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(2, 132, 199, 0.5);
+        }
+
+        /* Định dạng nội dung Markdown trong bong bóng chat */
+        .prose-sci p { margin-bottom: 0.5rem; }
+        .prose-sci p:last-child { margin-bottom: 0; }
+        .prose-sci ul { list-style-type: disc; padding-left: 1.25rem; margin-bottom: 0.5rem; }
+        .prose-sci ol { list-style-type: decimal; padding-left: 1.25rem; margin-bottom: 0.5rem; }
+        .prose-sci li { margin-bottom: 0.25rem; }
+        .prose-sci strong { color: #0284C7; font-weight: 600; }
+        .dark .prose-sci strong { color: #38BDF8; }
+        .prose-sci code { 
+            font-family: 'JetBrains Mono', monospace; 
+            background: rgba(2, 132, 199, 0.1); 
+            padding: 0.1rem 0.35rem; 
+            border-radius: 0.375rem; 
+            font-size: 0.875em;
+        }
+
+        /* Hiệu ứng chấm nhảy khi AI đang suy nghĩ */
+        .typing-dot {
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-sci-lightBg dark:bg-sci-darkBg text-slate-800 dark:text-slate-100 font-sans antialiased h-screen flex flex-col overflow-hidden transition-colors duration-200 selection:bg-sky-500 selection:text-white">
+
+    <!-- Hiệu ứng trang trí phân tử/nguyên tử mờ ở nền -->
+    <div class="fixed inset-0 sci-grid-bg pointer-events-none z-0"></div>
+    <div class="fixed -top-24 -right-24 w-96 h-96 opacity-[0.04] dark:opacity-[0.06] pointer-events-none z-0 animate-spin-slow">
+        <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full text-sky-600 dark:text-sky-400">
+            <circle cx="100" cy="100" r="14" fill="currentColor"/>
+            <ellipse cx="100" cy="100" rx="85" ry="30" stroke="currentColor" stroke-width="3"/>
+            <ellipse cx="100" cy="100" rx="85" ry="30" transform="rotate(60 100 100)" stroke="currentColor" stroke-width="3"/>
+            <ellipse cx="100" cy="100" rx="85" ry="30" transform="rotate(120 100 100)" stroke="currentColor" stroke-width="3"/>
+        </svg>
+    </div>
+
+    <!-- HEADER -->
+    <header class="relative z-10 bg-white/85 dark:bg-sci-darkSurface/85 backdrop-blur-md border-b border-sky-100 dark:border-slate-800 px-4 sm:px-6 py-3 flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-3">
+            <!-- Avatar Robo Bi SVG -->
+            <div class="relative w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 p-0.5 shadow-md shadow-sky-500/20 flex-shrink-0">
+                <div class="w-full h-full bg-slate-900 rounded-[14px] flex items-center justify-center relative overflow-hidden">
+                    <svg viewBox="0 0 64 64" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Ăng-ten nguyên tử -->
+                        <line x1="32" y1="6" x2="32" y2="15" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+                        <circle cx="32" cy="6" r="3.5" fill="#38BDF8"/>
+                        <!-- Tai robot -->
+                        <rect x="6" y="26" width="5" height="14" rx="2.5" fill="#0284C7"/>
+                        <rect x="53" y="26" width="5" height="14" rx="2.5" fill="#0284C7"/>
+                        <!-- Đầu robot -->
+                        <rect x="11" y="15" width="42" height="34" rx="11" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.5"/>
+                        <!-- Màn hình mặt -->
+                        <rect x="16" y="21" width="32" height="20" rx="6" fill="#0F172A"/>
+                        <!-- Mắt phát sáng -->
+                        <circle cx="25" cy="31" r="3.5" fill="#38BDF8"/>
+                        <circle cx="39" cy="31" r="3.5" fill="#38BDF8"/>
+                        <circle cx="26" cy="30" r="1.2" fill="#FFFFFF"/>
+                        <circle cx="40" cy="30" r="1.2" fill="#FFFFFF"/>
+                        <!-- Nụ cười điện tử -->
+                        <path d="M29 35.5Q32 38 35 35.5" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <!-- Chấm trạng thái online -->
+                <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-400 border-2 border-white dark:border-slate-900 rounded-full"></span>
+            </div>
+
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-bold text-lg tracking-tight text-slate-900 dark:text-white">Robo Bi</h1>
+                    <span class="text-[11px] font-mono font-medium px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+                        SCIENCE AI
+                    </span>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <span class="inline-block w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span>
+                    Trả lời ngắn gọn • Kết nối dữ liệu Internet
+                </p>
+            </div>
+        </div>
+
+        <!-- Nút chức năng -->
+        <div class="flex items-center gap-2">
+            <!-- Nút chuyển Dark/Light mode -->
+            <button id="themeToggleBtn" title="Chuyển giao diện Sáng / Tối" class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-slate-800 border border-transparent hover:border-sky-200 dark:hover:border-slate-700 transition-all">
+                <!-- Icon Mặt trời (hiện ở dark mode) -->
+                <svg id="sunIcon" class="w-5 h-5 hidden dark:block text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                </svg>
+                <!-- Icon Mặt trăng (hiện ở light mode) -->
+                <svg id="moonIcon" class="w-5 h-5 block dark:hidden text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                </svg>
+            </button>
+
+            <!-- Nút xóa lịch sử chat -->
+            <button id="clearChatBtn" title="Xóa lịch sử trò chuyện" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-slate-200 dark:border-slate-700 transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+                <span class="hidden sm:inline">Làm mới</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- KHU VỰC HIỂN THỊ TIN NHẮN -->
+    <main id="chatContainer" class="relative z-10 flex-1 overflow-y-auto px-4 sm:px-6 py-6 space-y-5 scroll-smooth">
+        <div class="max-w-3xl mx-auto space-y-5" id="messagesWrapper">
+            <!-- Tin nhắn chào mừng mặc định sẽ được render bằng JS -->
+        </div>
+    </main>
+
+    <!-- THANH NHẬP LIỆU & GỢI Ý NHANH -->
+    <footer class="relative z-10 bg-white/90 dark:bg-sci-darkSurface/90 backdrop-blur-md border-t border-sky-100 dark:border-slate-800 px-4 sm:px-6 py-3.5">
+        <div class="max-w-3xl mx-auto space-y-3">
+            
+            <!-- Gợi ý câu hỏi khoa học nhanh -->
+            <div id="quickPrompts" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                <span class="text-xs font-medium text-sky-600 dark:text-sky-400 flex items-center gap-1 flex-shrink-0">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    Gợi ý:
+                </span>
+                <button type="button" class="quick-btn flex-shrink-0 text-xs px-3 py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 dark:bg-slate-800 dark:hover:bg-sky-900/40 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-slate-700 transition-colors">
+                    4 nhóm chất dinh dưỡng
+                </button>
+                <button type="button" class="quick-btn flex-shrink-0 text-xs px-3 py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 dark:bg-slate-800 dark:hover:bg-sky-900/40 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-slate-700 transition-colors">
+                    Vì sao có tuyết rơi?
+                </button>
+                <button type="button" class="quick-btn flex-shrink-0 text-xs px-3 py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 dark:bg-slate-800 dark:hover:bg-sky-900/40 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-slate-700 transition-colors">
+                    Hố đen vũ trụ là gì?
+                </button>
+                <button type="button" class="quick-btn flex-shrink-0 text-xs px-3 py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 dark:bg-slate-800 dark:hover:bg-sky-900/40 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-slate-700 transition-colors">
+                    Quang hợp là gì?
+                </button>
+            </div>
+
+            <!-- Form nhập câu hỏi -->
+            <form id="chatForm" class="relative flex items-end gap-2 bg-slate-50 dark:bg-slate-900/90 border border-sky-200 dark:border-slate-700 focus-within:border-sky-500 dark:focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-500/20 rounded-2xl p-2 transition-all shadow-sm">
+                <textarea 
+                    id="userInput" 
+                    rows="1" 
+                    placeholder="Đặt câu hỏi khoa học cho Robo Bi..." 
+                    class="w-full bg-transparent text-sm sm:text-base text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 px-2.5 py-2 focus:outline-none resize-none max-h-32"
+                ></textarea>
+                <button 
+                    type="submit" 
+                    id="sendBtn"
+                    class="flex-shrink-0 p-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white shadow-md shadow-sky-500/25 transition-all flex items-center justify-center"
+                    title="Gửi câu hỏi"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </footer>
+
+    <!-- Hộp thoại thông báo (thay thế alert/confirm) -->
+    <div id="toastBox" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-sky-950 text-white text-xs font-medium shadow-lg border border-sky-500/30 transition-all">
+        <span id="toastText"></span>
+    </div>
+
+    <script>
+        // ==========================================
+        // CẤU HÌNH API & HỆ THỐNG ROBO BI
+        // ==========================================
+        const GEMINI_API_KEY = ""; // Canvas tự động cung cấp khóa API khi chạy
+        const MODEL_NAME = "gemini-3-flash-preview";
+
+        const SYSTEM_INSTRUCTION = `Bạn là Robo Bi - trợ lý AI chuyên về khoa học, thông minh và chính xác.
+QUY TẮC BẮT BUỘC:
+1. Trả lời bằng tiếng Việt.
+2. Cực kỳ NGẮN GỌN, SÚC TÍCH, ĐI THẲNG VÀO TRỌNG TÂM câu hỏi. Không chào hỏi dài dòng, không lan man.
+3. Giới hạn câu trả lời trong khoảng 3 đến 4 câu ngắn, hoặc tối đa 3-4 gạch đầu dòng súc tích, dễ hiểu.
+4. Dựa vào dữ liệu tra cứu từ Internet (Wikipedia) được cung cấp bên dưới và kiến thức khoa học chuẩn xác để tổng hợp câu trả lời.`;
+// ... existing code ... -->
+        // ==========================================
+        // TRA CỨU TRỰC TIẾP INTERNET QUA WIKIPEDIA API
+        // ==========================================
+        function extractSearchKeywords(question) {
+            // Loại bỏ các từ nghi vấn/đệm phổ biến để tìm bài viết Wikipedia sát nghĩa nhất
+            return question
+                .replace(/[?!.,;:()"]/g, ' ')
+                .replace(/\b(là gì|như thế nào|tại sao|vì sao|kể tên|cho biết|giải thích|nguyên lý|cơ chế|của|có|được|những|các)\b/gi, ' ')
+                .replace(/\s+/g, ' ')
+                .trim() || question.trim();
+        }
+
+        async function searchWikipediaDirect(query) {
+            const cleanQuery = extractSearchKeywords(query);
+            const searchUrl = `https://vi.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanQuery)}&srlimit=3&format=json&origin=*`;
+
+            try {
+                const searchRes = await fetch(searchUrl);
+                if (!searchRes.ok) return [];
+                const searchData = await searchRes.json();
+                const results = searchData?.query?.search || [];
+
+                if (results.length === 0 && cleanQuery !== query.trim()) {
+                    // Thử lại với câu hỏi gốc nếu từ khóa rút gọn không ra kết quả
+                    const fallbackRes = await fetch(`https://vi.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query.trim())}&srlimit=3&format=json&origin=*`);
+                    const fallbackData = await fallbackRes.json();
+                    results.push(...(fallbackData?.query?.search || []));
+                }
+
+                // Lấy chi tiết tóm tắt từ Wikipedia REST API cho từng bài viết tìm được
+                const articles = await Promise.all(
+                    results.slice(0, 3).map(async (item) => {
+                        const encodedTitle = encodeURIComponent(item.title.replace(/ /g, '_'));
+                        const summaryUrl = `https://vi.wikipedia.org/api/rest_v1/page/summary/${encodedTitle}`;
+                        try {
+                            const sumRes = await fetch(summaryUrl);
+                            if (sumRes.ok) {
+                                const sumData = await sumRes.json();
+                                return {
+                                    title: sumData.title || item.title,
+                                    extract: sumData.extract || item.snippet.replace(/<[^>]*>?/gm, ''),
+                                    uri: sumData.content_urls?.desktop?.page || `https://vi.wikipedia.org/wiki/${encodedTitle}`
+                                };
+                            }
+                        } catch (e) {
+                            // Bỏ qua lỗi từng bài lẻ, dùng dữ liệu search cơ bản
+                        }
+                        return {
+                            title: item.title,
+                            extract: item.snippet.replace(/<[^>]*>?/gm, ''),
+                            uri: `https://vi.wikipedia.org/wiki/${encodedTitle}`
+                        };
+                    })
+                );
+
+                return articles.filter(a => a && a.extract);
+            } catch (error) {
+                return [];
+            }
+        }
+
+        // ==========================================
+        // GỌI GEMINI API KẾT HỢP DỮ LIỆU INTERNET TRỰC TIẾP
+        // ==========================================
+        async function fetchGeminiWithRetry(payload, maxRetries = 3) {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${GEMINI_API_KEY}`;
+            let delay = 1000;
+
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP Error: ${response.status}`);
+                    }
+
+                    return await response.json();
+                } catch (error) {
+                    if (attempt === maxRetries) {
+                        throw error;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function askRoboBi(question) {
+            if (!question.trim() || isGenerating) return;
+
+            isGenerating = true;
+            sendBtn.disabled = true;
+            userInput.value = '';
+            userInput.style.height = 'auto';
+
+            // 1. Hiển thị câu hỏi người dùng
+            appendUserMessage(question);
+
+            // 2. Hiển thị hiệu ứng đang tra cứu trực tiếp Internet
+            const loadingId = appendLoadingIndicator();
+
+            // 3. Tra cứu trực tiếp nguồn dữ liệu mở trên Internet qua Wikipedia API
+            const wikiArticles = await searchWikipediaDirect(question);
+            const sources = wikiArticles.map(art => ({
+                title: `${art.title} - Wikipedia`,
+                uri: art.uri
+            }));
+
+            // Chuẩn bị ngữ cảnh từ dữ liệu Internet vừa lấy được
+            const internetContext = wikiArticles.length > 0
+                ? `\n\n[Dữ liệu tra cứu trực tiếp từ Internet - Wikipedia]:\n` +
+                  wikiArticles.map((a, idx) => `${idx + 1}. ${a.title}: ${a.extract}`).join('\n')
+                : '';
+
+            const promptWithContext = `${question}${internetContext}`;
+
+            const requestContents = [
+                ...conversationHistory,
+                {
+                    role: "user",
+                    parts: [{ text: promptWithContext }]
+                }
+            ];
+
+            try {
+                const payload = {
+                    contents: requestContents,
+                    systemInstruction: {
+                        parts: [{ text: SYSTEM_INSTRUCTION }]
+                    },
+                    generationConfig: {
+                        temperature: 0.3, // Giữ câu trả lời chính xác, đi thẳng trọng tâm
+                    }
+                };
+
+                const result = await fetchGeminiWithRetry(payload);
+                const candidate = result.candidates?.[0];
+
+                // Xóa loading
+                const loadingEl = document.getElementById(loadingId);
+                if (loadingEl) loadingEl.remove();
+
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    const answerText = candidate.content.parts[0].text;
+
+                    // Lưu lịch sử hội thoại
+                    conversationHistory.push({
+                        role: "user",
+                        parts: [{ text: question }]
+                    });
+                    conversationHistory.push({
+                        role: "model",
+                        parts: [{ text: answerText }]
+                    });
+
+                    // Giữ lịch sử tối đa 10 lượt gần nhất để tiết kiệm bộ nhớ và giữ trọng tâm
+                    if (conversationHistory.length > 10) {
+                        conversationHistory = conversationHistory.slice(-10);
+                    }
+
+                    appendBotMessage(answerText, sources);
+                } else {
+                    throw new Error("Empty Gemini response");
+                }
+            } catch (error) {
+                const loadingEl = document.getElementById(loadingId);
+                if (loadingEl) loadingEl.remove();
+
+                // Cơ chế dự phòng liền mạch: Hiển thị trực tiếp đoạn tóm tắt từ Wikipedia API nếu Gemini chưa phản hồi
+                if (wikiArticles.length > 0) {
+                    const topArticle = wikiArticles[0];
+                    // Rút gọn đoạn tóm tắt Wikipedia trong khoảng 3-4 câu trọng tâm
+                    const sentences = topArticle.extract.split(/(?<=[.!?])\s+/).slice(0, 4).join(' ');
+                    const fallbackAnswer = `**${topArticle.title}:** ${sentences}`;
+                    appendBotMessage(fallbackAnswer, sources);
+                } else {
+                    appendBotMessage("⚠️ Không tìm thấy dữ liệu phù hợp trên nguồn mở Internet hoặc kết nối tạm gián đoạn. Vui lòng thử diễn đạt lại câu hỏi khoa học cụ thể hơn.");
+                }
+            } finally {
+                isGenerating = false;
+                sendBtn.disabled = false;
+                userInput.focus();
+            }
+        }
+
+        // ==========================================
+        // SỰ KIỆN TƯƠNG TÁC NGƯỜI DÙNG
+        // ==========================================
+        
+        // Tự động giãn chiều cao textarea
+        userInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 128) + 'px';
+        });
+
+        // Nhấn Enter để gửi, Shift+Enter để xuống dòng
+        userInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                askRoboBi(this.value);
+            }
+        });
+
+        // Submit form
+        chatForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            askRoboBi(userInput.value);
+        });
+
+        // Bấm các nút gợi ý nhanh
+        quickBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const promptText = btn.textContent.trim();
+                askRoboBi(promptText);
+            });
+        });
+
+        // Làm mới / Xóa lịch sử chat
+        clearChatBtn.addEventListener('click', () => {
+            if (isGenerating) return;
+            conversationHistory = [];
+            appendWelcomeMessage();
+            showToast('Đã làm mới phiên làm việc của Robo Bi.');
+        });
+
+        // Khởi chạy ứng dụng
+        initTheme();
+        appendWelcomeMessage();
+    </script>
+</body>
+</html>
