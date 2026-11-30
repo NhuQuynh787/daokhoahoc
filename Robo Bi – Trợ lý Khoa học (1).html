@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Robo Bi – Trợ lý Khoa học</title>
+<style>
+:root{--bg:#eef6ff;--card:#fff;--ink:#16324f;--mute:#5d7590;--pri:#2f7df6;--pri2:#6c5ce7;--bot:#e3f0ff;--me:#2f7df6;--me-ink:#fff;--line:#d5e5f7;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a2a;--card:#16263b;--ink:#e6f0ff;--mute:#9db3cc;--bot:#1d3350;--line:#2a4262;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a2a;--card:#16263b;--ink:#e6f0ff;--mute:#9db3cc;--bot:#1d3350;--line:#2a4262;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:19px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.app{max-width:760px;height:100%;margin:0 auto;display:flex;flex-direction:column;background:var(--card);box-shadow:0 0 30px rgba(0,0,0,.08)}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff}
+.av{width:58px;height:58px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;overflow:hidden}.av svg{width:50px;height:50px;animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-3px)}}
+header h1{font-size:24px;margin:0}
+header p{margin:0;font-size:16px;opacity:.95}
+#log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:88%;padding:12px 16px;border-radius:20px;word-wrap:break-word;overflow-wrap:anywhere}
+.m p{margin:0 0 .5em}.m p:last-child{margin:0}.m ul,.m ol{margin:.3em 0;padding-left:1.3em}
+.bot{background:var(--bot);align-self:flex-start;border-bottom-left-radius:5px}
+.me{background:var(--me);color:var(--me-ink);align-self:flex-end;border-bottom-right-radius:5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px;border-radius:999px;font:inherit;font-size:17px;cursor:pointer}
+.chip:hover{border-color:var(--pri)}
+.row{align-self:flex-start;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;max-width:96%}
+.row .m{max-width:calc(100% - 52px);min-width:0}
+.mini{width:42px;height:42px;flex:none;border-radius:50%;background:var(--bot);display:grid;place-items:center}
+.mini svg{width:36px;height:36px}
+.spk{margin-left:50px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-size:16px;cursor:pointer}
+.spk:hover{border-color:var(--pri)}
+.tog{margin-left:auto;border:0;border-radius:999px;padding:8px 14px;background:rgba(255,255,255,.22);color:#fff;font:inherit;font-size:15px;cursor:pointer}
+form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:var(--card)}
+textarea{flex:1;resize:none;border:2px solid var(--line);border-radius:16px;padding:10px 14px;font:inherit;background:var(--bg);color:var(--ink);max-height:120px}
+textarea:focus{outline:none;border-color:var(--pri)}
+button.send{border:0;border-radius:16px;padding:0 20px;background:var(--pri);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button.send:disabled{opacity:.5;cursor:default}
+.note{font-size:14px;color:var(--mute);text-align:center;padding:0 16px 8px}
+.dots span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--mute);animation:b 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="av">🤖</div>
+    <div><h1>Robo Bi</h1><p>Trợ lý Khoa học của em</p></div>
+    <button type="button" id="aut" class="tog" aria-pressed="false">🔇 Tự đọc: Tắt</button>
+  </header>
+  <div id="log"></div>
+  <div class="note">Robo Bi có thể nhầm lẫn. Em hãy hỏi thầy cô hoặc sách giáo khoa để kiểm tra lại nhé!</div>
+  <form id="f">
+    <textarea id="q" rows="1" placeholder="Em muốn hỏi Bi điều gì về khoa học?" maxlength="800"></textarea>
+    <button class="send" id="go" type="submit">Gửi</button>
+  </form>
+</div>
+<script>
+(function(){
+var log=document.getElementById('log'),f=document.getElementById('f'),q=document.getElementById('q'),go=document.getElementById('go');
+var hist=[],busy=false,sample=null;
+var BOT=`<svg viewBox='0 0 64 64' aria-hidden='true'><line x1='32' y1='6' x2='32' y2='14' stroke='#6c5ce7' stroke-width='3' stroke-linecap='round'/><circle cx='32' cy='6' r='4' fill='#ff7a90'/><rect x='5' y='26' width='7' height='14' rx='3.5' fill='#6c5ce7'/><rect x='52' y='26' width='7' height='14' rx='3.5' fill='#6c5ce7'/><rect x='10' y='14' width='44' height='40' rx='16' fill='#8ec5ff' stroke='#2f7df6' stroke-width='3'/><rect x='16' y='22' width='32' height='24' rx='11' fill='#fff'/><circle cx='25' cy='33' r='5' fill='#16324f'/><circle cx='39' cy='33' r='5' fill='#16324f'/><circle cx='26.8' cy='31.2' r='1.8' fill='#fff'/><circle cx='40.8' cy='31.2' r='1.8' fill='#fff'/><circle cx='19.5' cy='40' r='2.8' fill='#ffb3c1'/><circle cx='44.5' cy='40' r='2.8' fill='#ffb3c1'/><path d='M27 41q5 5 10 0' stroke='#16324f' stroke-width='2.5' fill='none' stroke-linecap='round'/></svg>`;
+var synth=window.speechSynthesis||null,auto=false,cur=null,tok=0;
+function plain(t){return Array.from(t.replace(/[#*_]/g,'')).filter(function(c){var n=c.codePointAt(0);return n<0x2600&&n!==0xFE0F}).join('')}
+function mark(b){if(cur)cur.textContent='🔊 Nghe';cur=b;if(b)b.textContent='⏹ Dừng'}
+function speak(t,btn){if(!synth)return;var was=cur===btn&&synth.speaking;synth.cancel();tok++;if(was){mark(null);return}var id=tok,u=new SpeechSynthesisUtterance(plain(t));u.lang='vi-VN';u.rate=0.9;u.pitch=1.2;var v=synth.getVoices().filter(function(x){return /^vi/i.test(x.lang)})[0];if(v)u.voice=v;u.onend=u.onerror=function(){if(id===tok)mark(null)};mark(btn);synth.speak(u)}
+function addSpk(b,t){if(!synth||!b._row)return;var br=document.createElement('div');br.style.cssText='flex-basis:100%;height:0';var s=document.createElement('button');s.type='button';s.className='spk';s.textContent='🔊 Nghe';s.onclick=function(){speak(t,s)};b._row.appendChild(br);b._row.appendChild(s);if(auto)speak(t,s)}
+var RULES="Bạn là Robo Bi, trợ lý KHOA HỌC thân thiện dành cho học sinh TIỂU HỌC Việt Nam (lớp 1–5). Bạn CHỈ trả lời các câu hỏi khoa học ở mức tiểu học: cơ thể người, động vật, cây cối, Trái Đất, thiên nhiên, thời tiết, bầu trời và các vì sao, môi trường, nước, không khí, ánh sáng, âm thanh. Giải thích bằng câu ngắn, từ ngữ đơn giản, ví dụ gần gũi với trẻ nhỏ, tránh thuật ngữ khó và công thức phức tạp. Nếu câu hỏi ngoài phạm vi khoa học, hãy từ chối nhẹ nhàng trong một hai câu, nói rằng Bi chỉ giúp về khoa học, rồi gợi ý một câu hỏi khoa học liên quan hoặc thú vị để em hỏi tiếp. Xưng “Bi”, gọi học sinh là “em”. Trả lời bằng tiếng Việt (hoặc ngôn ngữ em ấy dùng), ngắn gọn, dễ hiểu, chính xác, có ví dụ khi cần, dùng vài emoji vui. Dựa trên kiến thức đáng tin cậy và cập nhật nhất của bạn. Nếu không chắc, hãy nói thẳng. Không đưa liên kết, không bảo em truy cập trang web khác: hãy tự giải thích đầy đủ trong câu trả lời. Với bài tập, hướng dẫn cách nghĩ từng bước để em hiểu. Từ chối nhẹ nhàng nội dung không phù hợp lứa tuổi học sinh, và không hướng dẫn thí nghiệm nguy hiểm tại nhà.";
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function fmt(t){
+  var lines=esc(t).split('\n'),out='',list=null;
+  function close(){if(list){out+='</'+list+'>';list=null}}
+  lines.forEach(function(l){
+    l=l.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+    var ul=/^\s*[-*•]\s+(.*)/.exec(l),ol=/^\s*\d+[.)]\s+(.*)/.exec(l);
+    if(ul||ol){var k=ul?'ul':'ol';if(list!==k){close();out+='<'+k+'>';list=k}out+='<li>'+(ul||ol)[1]+'</li>'}
+    else{close();l=l.replace(/^#+\s*/,'');if(l.trim())out+='<p>'+l+'</p>'}
+  });
+  close();return out;
+}
+function add(cls,html){var d=document.createElement('div');d.className='m '+cls;d.innerHTML=html;if(cls==='bot'){var r=document.createElement('div');r.className='row';var a=document.createElement('div');a.className='mini';a.innerHTML=BOT;r.appendChild(a);r.appendChild(d);log.appendChild(r);d._row=r}else{log.appendChild(d)}log.scrollTop=log.scrollHeight;return d}
+function welcome(){
+  var d=add('bot','<p>Xin chào em! 👋 Bi là <b>Robo Bi</b>. Em có thể hỏi Bi về cơ thể người, động vật, cây cối, thời tiết, bầu trời, các vì sao… hoặc bất cứ điều gì em tò mò về khoa học nhé! 🔬</p>');
+  var c=document.createElement('div');c.className='chips';
+  ['Vì sao bầu trời màu xanh?','Vì sao cây cần nước?','Cầu vồng hình thành thế nào?','Vì sao có ngày và đêm?'].forEach(function(s){
+    var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=s;
+    b.onclick=function(){ask(s)};c.appendChild(b)});
+  d.appendChild(c);
+}
+async function ask(text){
+  text=(text||'').trim();if(!text||busy)return;
+  if(synth){synth.cancel();tok++;mark(null)}busy=true;go.disabled=true;q.value='';q.style.height='auto';
+  var chips=log.querySelector('.chips');if(chips)chips.remove();
+  add('me','<p>'+esc(text)+'</p>');
+  var b=add('bot','<span class="dots"><span></span><span></span><span></span></span>');
+  hist.push({role:'user',content:text});
+  try{
+    if(!sample){sample=await claude.use('sample')}
+    if(!sample){b.innerHTML='<p>Robo Bi chưa kết nối được lúc này 😢 Em thử mở lại trang nhé.</p>';hist.pop();return}
+    var msgs=hist.slice(-12).map(function(m){return{role:m.role,content:m.content}});
+    msgs[0]={role:'user',content:(msgs[0].role==='user'?'[Hướng dẫn hệ thống: '+RULES+']\n\nCâu hỏi của em học sinh: '+msgs[0].content:msgs[0].content)};
+    var r=await sample(msgs,{cache:false,onText:function(o){b.innerHTML=fmt(o.text);log.scrollTop=log.scrollHeight}});
+    b.innerHTML=fmt(r.text);hist.push({role:'assistant',content:r.text});addSpk(b,r.text);
+  }catch(e){
+    hist.pop();
+    b.innerHTML='<p>'+(e&&e.code==='rate_limited'?'Bi đang hơi bận, em đợi một chút rồi hỏi lại nhé! ⏳':'Bi chưa trả lời được lần này 😢 Em thử hỏi lại nhé.')+'</p>';
+  }finally{busy=false;go.disabled=false;q.focus();log.scrollTop=log.scrollHeight}
+}
+f.addEventListener('submit',function(e){e.preventDefault();ask(q.value)});
+document.querySelector('.av').innerHTML=BOT;
+var at=document.getElementById('aut');
+if(!synth){at.style.display='none'}else{at.onclick=function(){auto=!auto;at.textContent=auto?'🔊 Tự đọc: Bật':'🔇 Tự đọc: Tắt';at.setAttribute('aria-pressed',String(auto));if(!auto){synth.cancel();tok++;mark(null)}}}
+q.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask(q.value)}});
+q.addEventListener('input',function(){q.style.height='auto';q.style.height=Math.min(q.scrollHeight,120)+'px'});
+welcome();
+})();
+</script>
+</body>
+</html>
