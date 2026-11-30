@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Robo Bi – Trợ lý Khoa học</title>
+<style>
+:root{--bg:#eef6ff;--card:#fff;--ink:#16324f;--mute:#5d7590;--pri:#2f7df6;--pri2:#6c5ce7;--bot:#e3f0ff;--me:#2f7df6;--me-ink:#fff;--line:#d5e5f7;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a2a;--card:#16263b;--ink:#e6f0ff;--mute:#9db3cc;--bot:#1d3350;--line:#2a4262;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a2a;--card:#16263b;--ink:#e6f0ff;--mute:#9db3cc;--bot:#1d3350;--line:#2a4262;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:19px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.app{max-width:760px;height:100%;margin:0 auto;display:flex;flex-direction:column;background:var(--card);box-shadow:0 0 30px rgba(0,0,0,.08)}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff}
+.av{width:58px;height:58px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;overflow:hidden}.av svg{width:50px;height:50px;animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-3px)}}
+header h1{font-size:24px;margin:0}
+header p{margin:0;font-size:16px;opacity:.95}
+#log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:88%;padding:12px 16px;border-radius:20px;word-wrap:break-word;overflow-wrap:anywhere}
+.m p{margin:0 0 .5em}.m p:last-child{margin:0}.m ul,.m ol{margin:.3em 0;padding-left:1.3em}
+.bot{background:var(--bot);align-self:flex-start;border-bottom-left-radius:5px}
+.me{background:var(--me);color:var(--me-ink);align-self:flex-end;border-bottom-right-radius:5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px;border-radius:999px;font:inherit;font-size:17px;cursor:pointer}
+.chip:hover{border-color:var(--pri)}
+.row{align-self:flex-start;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;max-width:96%}
+.row .m{max-width:calc(100% - 52px);min-width:0}
+.mini{width:42px;height:42px;flex:none;border-radius:50%;background:var(--bot);display:grid;place-items:center}
+.mini svg{width:36px;height:36px}
+.spk{margin-left:50px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-size:16px;cursor:pointer}
+.spk:hover{border-color:var(--pri)}
+.tog{margin-left:auto;border:0;border-radius:999px;padding:8px 14px;background:rgba(255,255,255,.22);color:#fff;font:inherit;font-size:15px;cursor:pointer}
+form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:var(--card)}
+textarea{flex:1;resize:none;border:2px solid var(--line);border-radius:16px;padding:10px 14px;font:inherit;background:var(--bg);color:var(--ink);max-height:120px}
+textarea:focus{outline:none;border-color:var(--pri)}
+button.send{border:0;border-radius:16px;padding:0 20px;background:var(--pri);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button.send:disabled{opacity:.5;cursor:default}
+.note{font-size:14px;color:var(--mute);text-align:center;padding:0 16px 8px}
+.dots span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--mute);animation:b 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="av">🤖</div>
+    <div><h1>Robo Bi</h1><p>Trợ lý Khoa học của em</p></div>
+    <button type="button" id="aut" class="tog" aria-pressed="false">🔇 Tự đọc: Tắt</button>
+  </header>
+  <div id="log"></div>
+  <div class="note">Robo Bi có thể nhầm lẫn. Em hãy hỏi thầy cô hoặc sách giáo khoa để kiểm tra lại nhé!</div>
+  <form id="f">
+    <textarea id="q" rows="1" placeholder="Em muốn hỏi Bi điều gì về khoa học?" maxlength="800"></textarea>
+    <button class="send" id="go" type="submit">Gửi</button>
+  </form>
+</div>
+<script>
+(function(){
+var log=document.getElementById('log'),f=document.getElementById('f'),q=document.getElementById('q'),go=document.getElementById('go');
+var hist=[],busy=false;
+var KB=[
+['Chào Bi','xin chao|chao|hello|hi|alo','Chào em! 👋 Bi là Robo Bi đây. Em muốn biết điều gì về khoa học nào?'],
+['Cảm ơn','cam on|thanks|thank you','Không có gì đâu em! 😊 Em còn tò mò điều gì nữa thì cứ hỏi Bi nhé!'],
+['Vì sao bầu trời màu xanh?','bau troi|troi xanh|troi mau xanh','Ánh sáng Mặt Trời nhìn như màu trắng nhưng thật ra có rất nhiều màu trộn lại. Khi đi qua không khí, ánh sáng xanh bị tản ra khắp nơi nhiều nhất nên em thấy bầu trời màu xanh. 🌤️'],
+['Cầu vồng hình thành thế nào?','cau vong','Cầu vồng xuất hiện khi trời vừa mưa vừa có nắng. Ánh sáng Mặt Trời đi qua các giọt nước nhỏ li ti và tách ra thành 7 màu: đỏ, cam, vàng, lục, lam, chàm, tím. 🌈'],
+['Vì sao có ngày và đêm?','ngay va dem|ngay dem|ban dem|ban ngay','Trái Đất quay quanh mình nó, mỗi vòng mất khoảng 24 giờ. Nơi nào quay về phía Mặt Trời thì là ban ngày, nơi quay ra xa thì là ban đêm. 🌍'],
+['Mặt Trời là gì?','mat troi','Mặt Trời là một ngôi sao khổng lồ, nóng rực, luôn tỏa ra ánh sáng và hơi ấm. Nhờ Mặt Trời, cây cối lớn lên và Trái Đất đủ ấm cho sự sống. ☀️'],
+['Vì sao Mặt Trăng thay đổi hình dạng?','mat trang|trang tron|trang khuyet|trang luoi liem','Mặt Trăng không tự phát sáng mà phản chiếu ánh sáng Mặt Trời. Khi Mặt Trăng quay quanh Trái Đất, ta thấy phần được chiếu sáng khác nhau, nên có lúc tròn, lúc khuyết. 🌙'],
+['Vì sao ngôi sao lấp lánh?','ngoi sao|sao lap lanh|lap lanh|sao nhap nhay','Các ngôi sao là những quả cầu khí nóng rất xa, giống Mặt Trời. Ánh sáng của chúng đi qua không khí đang chuyển động nên trông như nhấp nháy. ⭐'],
+['Trái Đất như thế nào?','trai dat|hanh tinh xanh','Trái Đất là ngôi nhà của chúng ta, hình cầu và có nhiều nước nên trông màu xanh. Đây là hành tinh duy nhất mà ta biết có sự sống. 🌍'],
+['Có những hành tinh nào?','hanh tinh|he mat troi|sao hoa|sao kim|sao moc|sao tho','Hệ Mặt Trời có 8 hành tinh: Sao Thủy, Sao Kim, Trái Đất, Sao Hỏa, Sao Mộc, Sao Thổ, Thiên Vương và Hải Vương. Tất cả đều quay quanh Mặt Trời. 🪐'],
+['Một năm có mấy mùa?','bon mua|cac mua|mua xuan|mua ha|mua thu|mua dong|=mùa','Một năm có 4 mùa: xuân, hạ, thu, đông. Trái Đất nghiêng và quay quanh Mặt Trời nên mỗi nơi nhận nhiều hay ít ánh nắng theo từng thời gian trong năm, tạo ra các mùa. 🍂'],
+['Mưa từ đâu ra?','mua|troi mua|hat mua|=mưa','Nước ở sông, biển bốc hơi bay lên trời, gặp lạnh thì thành những giọt nhỏ tạo nên mây. Khi giọt nước trong mây đủ nặng thì rơi xuống thành mưa. 🌧️'],
+['Gió từ đâu đến?','co gio|gio thoi|tai sao co gio|con bao|=gió','Gió là không khí đang chuyển động. Chỗ nào nóng thì không khí nhẹ bay lên, không khí lạnh ở chỗ khác tràn vào thay thế, nên tạo ra gió. 🍃'],
+['Sấm và chớp là gì?','sam set|sam chop|tieng sam|set danh|chop|=sấm|=chớp','Trong đám mây dông có nhiều điện. Tia chớp là tia lửa điện sáng rực, còn sấm là tiếng nổ lớn do không khí nóng lên rất nhanh. Khi có sấm sét, em hãy vào trong nhà nhé! ⚡'],
+['Nước biến đổi thế nào?','vong tuan hoan|chu trinh nuoc|nuoc bay hoi|bay hoi|nuoc da|nuoc dong|tuyet','Nước nóng lên thì bốc hơi thành khí, lạnh đi thì ngưng tụ thành giọt nước, lạnh nữa thì đóng băng thành nước đá. Nước cứ đi vòng như vậy giữa biển, mây và mưa. 💧'],
+['Không khí có ở đâu?','khong khi|oxi|oxy|khi oxi','Không khí bao quanh chúng ta, em không nhìn thấy nhưng cảm nhận được khi có gió. Trong không khí có khí ô-xi giúp người và động vật thở. 🌬️'],
+['Cây cối lớn lên nhờ gì?','quang hop|cay can|cay lon|cay xanh|cay an gi|la cay|re cay|nay mam','Cây cần nước, ánh sáng Mặt Trời và không khí để lớn lên. Lá cây dùng ánh sáng để tự làm thức ăn và nhả ra khí ô-xi cho chúng ta thở. Hạt gặp đủ nước và hơi ấm sẽ nảy mầm. 🌱'],
+['Ong làm gì với hoa?','con ong|ong hut mat|thu phan|ong mat|buom','Ong bướm bay từ hoa này sang hoa khác để hút mật. Phấn hoa dính vào người chúng và được mang đi, giúp hoa kết thành quả. Đó là sự thụ phấn! 🐝'],
+['Cá thở bằng gì?','ca tho|ca bo|ca o duoi nuoc|mang ca|con ca','Cá thở bằng mang. Mang lấy khí ô-xi hòa tan trong nước nên cá sống được dưới nước mà không cần lên bờ thở như chúng ta. 🐟'],
+['Vì sao chim bay được?','chim bay|con chim|canh chim|chim','Chim có đôi cánh khỏe, xương rỗng nên nhẹ, và bộ lông giúp lướt trong gió. Khi vỗ cánh, chim đẩy không khí để nâng cơ thể lên. 🐦'],
+['Trái tim làm việc gì?','trai tim|tim dap|nhip tim|tim','Trái tim như chiếc bơm nhỏ, luôn đập để đưa máu đi khắp cơ thể. Máu mang ô-xi và chất dinh dưỡng đến cho mọi bộ phận. ❤️'],
+['Vì sao chúng ta phải thở?','tho|hit tho|phoi|khi tho','Khi em hít vào, không khí đi vào phổi. Phổi lấy khí ô-xi đưa vào máu để cơ thể có sức, rồi thải khí các-bô-níc ra khi em thở ra. 🫁'],
+['Cơ thể có bao nhiêu cái xương?','xuong|bo xuong|bao nhieu xuong|khung xuong','Người lớn có khoảng 206 cái xương. Xương giữ cho cơ thể đứng vững và bảo vệ các bộ phận bên trong như não và tim. Uống sữa và vận động giúp xương chắc khỏe! 🦴'],
+['Vì sao phải đánh răng?','rang|danh rang|sau rang|rang mieng','Thức ăn thừa dính trên răng sẽ sinh ra vi khuẩn gây sâu răng. Đánh răng buổi sáng và buổi tối giúp răng sạch, chắc khỏe. 🪥'],
+['Vì sao chúng ta phải ngủ?','ngu|giac ngu|can ngu|di ngu|buon ngu','Khi ngủ, cơ thể được nghỉ ngơi, não sắp xếp lại những điều em đã học và em lớn nhanh hơn. Em nên ngủ khoảng 9 đến 11 giờ mỗi đêm nhé! 😴'],
+['Ăn gì để cơ thể khỏe mạnh?','an gi|dinh duong|an rau|rau cu|thuc an tot|khoe manh','Em nên ăn đủ cơm, thịt cá, trứng sữa, rau xanh và trái cây, và uống đủ nước. Ăn đa dạng giúp em cao lớn và ít bị ốm. 🥦'],
+['Mắt nhìn thấy mọi vật thế nào?','mat nhin|doi mat|nhin thay|bao ve mat','Ánh sáng chiếu vào vật rồi phản chiếu vào mắt em. Mắt gửi tín hiệu lên não và não cho em biết đó là gì. Em nên đọc sách nơi đủ sáng để bảo vệ mắt! 👀'],
+['Âm thanh được tạo ra thế nào?','am thanh|tieng vang|nghe thay|tieng dong|tai nghe','Khi vật rung lên thì tạo ra âm thanh. Âm thanh truyền trong không khí đến tai em và em nghe được. Em thử sờ vào cổ khi nói sẽ thấy rung đó! 🔊'],
+['Bóng của em từ đâu ra?','cai bong|bong toi|bong dai|bong cua','Ánh sáng đi theo đường thẳng. Khi em đứng chắn ánh sáng, phía sau em không có ánh sáng chiếu tới nên tạo ra cái bóng. Buổi trưa bóng ngắn, buổi chiều bóng dài hơn. 🧍'],
+['Nam châm hút được gì?','nam cham','Nam châm hút được các vật bằng sắt như đinh, ghim giấy, nhưng không hút nhựa, gỗ hay giấy. Hai cực cùng tên thì đẩy nhau, khác tên thì hút nhau! 🧲'],
+['Dùng điện thế nào cho an toàn?','dien|dong dien|o cam|dien giat|an toan dien','Điện làm đèn sáng, quạt quay, tivi chạy. Điện rất nguy hiểm: em không được nghịch ổ cắm, dây điện hay đụng vào điện khi tay ướt, và hãy nhờ người lớn khi cần. ⚠️'],
+['Núi lửa phun trào vì sao?','nui lua','Sâu dưới lòng đất có đá nóng chảy gọi là dung nham. Khi chúng bị đẩy lên mạnh qua miệng núi thì phun ra cùng tro và khói, tạo thành núi lửa phun trào. 🌋'],
+['Động đất là gì?','dong dat|rung chuyen','Vỏ Trái Đất gồm nhiều mảng lớn luôn dịch chuyển rất chậm. Khi chúng va chạm hoặc trượt mạnh, mặt đất rung lên, gọi là động đất. Khi có động đất, em hãy chui xuống gầm bàn chắc chắn. 🌍'],
+['Vì sao nước biển mặn?','nuoc bien|bien man|tai sao bien man','Sông suối chảy ra biển mang theo muối từ đất đá. Nước biển bốc hơi nhưng muối ở lại, lâu dần biển mặn. 🌊'],
+['Khủng long đâu rồi?','khung long','Khủng long sống cách đây hàng chục triệu năm rồi biến mất. Các nhà khoa học cho rằng một thiên thạch lớn va vào Trái Đất làm khí hậu thay đổi. Chim ngày nay là hậu duệ của khủng long đấy! 🦖'],
+['Chuỗi thức ăn là gì?','chuoi thuc an|an co|an thit|an tap|thuc an dong vat','Trong thiên nhiên, mỗi sinh vật là thức ăn của sinh vật khác: cỏ, thỏ, cáo. Cây tự làm thức ăn, động vật ăn cỏ ăn cây, động vật ăn thịt ăn động vật khác. 🌿'],
+['Làm gì để bảo vệ môi trường?','moi truong|rac|tai che|o nhiem|bao ve thien nhien|trong cay|tiet kiem','Em hãy bỏ rác đúng chỗ, tái chế giấy và chai nhựa, tắt điện nước khi không dùng và trồng thêm cây xanh. Việc nhỏ của mọi người sẽ giữ Trái Đất sạch đẹp! ♻️'],
+['Vì sao đồ vật rơi xuống đất?','trong luc|vat roi|roi xuong|do vat roi|tai sao roi','Trái Đất có lực hút kéo mọi vật về phía nó, gọi là trọng lực. Vì vậy quả táo chín rụng xuống đất chứ không bay lên trời. 🍎'],
+['Lửa cháy cần những gì?','ngon lua|lua chay|cho lua|=lửa','Lửa cần ba thứ để cháy: vật liệu cháy được, nhiệt và khí ô-xi. Thiếu một thứ là lửa tắt. Em không được nghịch lửa, hãy nhờ người lớn nhé! 🔥'],
+['Nhật thực, nguyệt thực là gì?','nhat thuc|nguyet thuc','Nhật thực là khi Mặt Trăng đi vào giữa Mặt Trời và Trái Đất, che mất ánh sáng Mặt Trời. Nguyệt thực là khi Trái Đất đứng giữa Mặt Trời và Mặt Trăng nên bóng Trái Đất che Mặt Trăng. 🌑'],
+['Sao chổi là gì?','sao choi|thien thach|sao bang|sao roi','Sao chổi là khối băng và bụi bay quanh Mặt Trời. Khi lại gần Mặt Trời, băng tan ra tạo thành cái đuôi sáng dài. Còn sao băng là đá nhỏ cháy sáng khi lao vào không khí. ☄️'],
+['Vũ trụ rộng thế nào?','vu tru|ngan ha|thien ha|ngoai khong gian|phi hanh gia','Vũ trụ rất rộng lớn, có hàng tỉ ngôi sao. Mặt Trời của chúng ta nằm trong dải Ngân Hà, một đám sao khổng lồ hình xoắn ốc. Phi hành gia bay vào vũ trụ bằng tên lửa. 🚀'],
+['Thủy triều là gì?','thuy trieu|nuoc len nuoc xuong|nuoc ron|nuoc lon','Nước biển lúc dâng lên, lúc rút xuống mỗi ngày, gọi là thủy triều. Đó là do sức hút của Mặt Trăng kéo nước biển. 🌊'],
+['Mây là gì?','=mây|dam may|may trang|may den','Mây là vô số giọt nước hoặc hạt băng nhỏ xíu bay lơ lửng trên cao. Mây trắng thường là trời đẹp, mây đen dày thường báo sắp mưa. ☁️'],
+['Sương mù là gì?','suong mu|giot suong|=sương','Ban đêm trời lạnh, hơi nước trong không khí ngưng lại thành những giọt nước li ti sát mặt đất, đó là sương mù. Sáng sớm ta hay thấy sương trên lá cỏ. 🌫️'],
+['Bão là gì?','=bão|bao tap|con bao to|lu lut','Bão là gió rất mạnh xoáy tròn, kèm mưa to, hình thành trên biển nóng. Khi có bão, em hãy ở trong nhà an toàn và nghe lời người lớn nhé! 🌀'],
+['Gấu Bắc Cực sống ở đâu?','bac cuc|nam cuc|gau bac cuc|chim canh cut|bang tan','Bắc Cực và Nam Cực rất lạnh, phủ đầy băng tuyết. Gấu trắng sống ở Bắc Cực, chim cánh cụt sống ở Nam Cực. Chúng có lớp mỡ và lông dày để giữ ấm. 🐧'],
+['Trái Đất nóng lên là gì?','bien doi khi hau|trai dat nong len|hieu ung nha kinh|nong len toan cau','Khi con người thải nhiều khói bụi, khí thải giữ nhiệt quanh Trái Đất khiến Trái Đất nóng dần lên, băng tan, biển dâng. Em có thể giúp bằng cách tiết kiệm điện, trồng cây, ít xả rác. 🌍'],
+['Lạc đà sống ở sa mạc thế nào?','sa mac|lac da|xuong rong|cay xuong rong','Sa mạc rất nóng và khô. Lạc đà có bướu chứa mỡ để dự trữ năng lượng, đi lâu không cần uống nước. Xương rồng thì chứa nước trong thân. 🐪'],
+['Cá voi có phải là cá không?','ca voi|ca heo|ca map|ca ngua','Cá voi và cá heo không phải cá thật. Chúng là động vật có vú: thở bằng phổi, đẻ con và cho con bú sữa. Chúng phải nổi lên mặt nước để thở. 🐋'],
+['Bướm lớn lên thế nào?','vong doi|sau bo|nhong|con tam|con buom','Bướm bắt đầu từ trứng, nở thành sâu, sâu ăn lá rồi hóa thành nhộng, sau đó nhộng nở ra bướm xinh đẹp. Đó gọi là vòng đời của bướm. 🦋'],
+['Ếch con lớn lên thế nào?','con ech|nhai bon|ech con|ech xanh|nong noc','Ếch đẻ trứng dưới nước, trứng nở thành nòng nọc có đuôi. Lớn dần nòng nọc mọc chân, rụng đuôi và trở thành ếch lên sống trên cạn. 🐸'],
+['Dơi có phải là chim không?','con doi|doi bay|doi treo nguoc|doi an dem','Dơi không phải chim. Dơi là động vật có vú nhưng biết bay! Ban đêm dơi phát ra tiếng kêu rồi nghe tiếng vọng lại để tìm đường và bắt côn trùng. 🦇'],
+['Trứng nở thành gì?','de trung|trung ga|trung nở|ga me|con ga|ga con','Nhiều loài như gà, chim, rùa đẻ trứng. Trong trứng có em bé đang lớn dần. Gà mẹ ấp trứng khoảng 21 ngày thì gà con nở ra. 🐣'],
+['Vi khuẩn là gì?','vi khuan|vi trung|rua tay|cam cum|bi om|sot ','Vi khuẩn là những sinh vật nhỏ xíu mắt thường không thấy được. Có loại có ích, có loại gây bệnh. Em hãy rửa tay bằng xà phòng trước khi ăn và sau khi đi vệ sinh nhé! 🧼'],
+['Vắc xin để làm gì?','vac xin|tiem phong|tiem chung|tiem thuoc','Vắc xin dạy cơ thể nhận ra vi khuẩn hoặc vi-rút xấu từ trước, nên khi chúng tấn công, cơ thể biết cách chống lại và em ít bị ốm nặng. 💉'],
+['Máu có màu gì?','=máu|mau do|hong cau|chay mau|cat tay','Máu màu đỏ nhờ các hồng cầu mang khí ô-xi đi khắp cơ thể. Khi bị chảy máu, em hãy báo người lớn để được rửa vết thương nhé! 🩸'],
+['Não làm gì?','nao bo|=não|bo nao|suy nghi|tri nho','Não là bộ chỉ huy của cơ thể. Não giúp em suy nghĩ, nhớ, cảm nhận và điều khiển các cử động. Ngủ đủ và ăn uống tốt giúp não khỏe! 🧠'],
+['Vì sao ra mồ hôi?','=mồ hôi|mo hoi|do mo hoi|ra mo hoi','Khi nóng hoặc chạy nhảy, da tiết ra mồ hôi. Mồ hôi bay hơi sẽ làm cơ thể mát đi. Em nhớ uống nước để bù lại nhé! 💦'],
+['Thức ăn đi đâu trong bụng?','tieu hoa|thuc an di|da day|=dạ dày|ruot|dau bung|nuot thuc an','Thức ăn đi qua miệng, thực quản, dạ dày rồi ruột. Ở đó thức ăn được nghiền nhỏ để cơ thể lấy chất bổ, phần thừa được thải ra ngoài. 🍚'],
+['Vì sao em bị nấc, ngáp, hắt hơi?','nac cut|=nấc|ngap|hat hoi|=hắt hơi','Nấc là do cơ dưới phổi co giật bất ngờ. Ngáp giúp hít thêm ô-xi khi buồn ngủ. Hắt hơi giúp đẩy bụi và vi khuẩn ra khỏi mũi. 🤧'],
+['Vì sao răng sữa rụng?','rung rang|thay rang|rang sua|moc rang|rang vinh vien','Răng sữa rụng để nhường chỗ cho răng vĩnh viễn to và chắc hơn mọc lên. Răng vĩnh viễn phải dùng cả đời nên em nhớ đánh răng nhé! 🦷'],
+['Màu sắc từ đâu ra?','mau sac|tron mau|ba mau co ban|anh sang trang|kinh tam gic','Vật có màu vì nó phản chiếu một màu ánh sáng và hút các màu còn lại. Lá cây xanh vì phản chiếu màu xanh. Trộn các màu với nhau sẽ tạo ra màu mới! 🎨'],
+['Gương hoạt động thế nào?','guong|guong soi|phan chieu|kinh lup|kinh viễn vong','Mặt gương rất nhẵn và sáng nên ánh sáng chiếu vào bị bật trở lại, giúp em thấy hình của mình. Kính lúp làm vật trông to hơn. 🪞'],
+['Nhiệt độ là gì?','nhiet do|nhiet ke|nong len|lanh di|nong lanh|do nong','Nhiệt độ cho biết vật nóng hay lạnh, đo bằng nhiệt kế. Nhiệt truyền từ chỗ nóng sang chỗ lạnh, nên cốc nước nóng nguội dần. Em cẩn thận với nước sôi nhé! 🌡️'],
+['Vì sao vật nổi hay chìm?','noi chim|chim noi|tau noi|vat noi|thuyen noi|vat chim|=nổi|=chìm','Vật nhẹ và rỗng như quả bóng, chiếc thuyền thì nổi, vật đặc nặng như hòn đá thì chìm. Tàu to bằng sắt vẫn nổi vì bên trong có nhiều chỗ chứa không khí. 🚢'],
+['Năng lượng là gì?','nang luong|dien mat troi|gio mat troi|nang luong sach|pin','Năng lượng giúp mọi vật hoạt động: ăn cơm cho em có sức, điện cho đèn sáng, xăng cho xe chạy. Ánh nắng và sức gió là năng lượng sạch vì không gây ô nhiễm. 🔋'],
+['Máy bay bay được nhờ đâu?','may bay|tau bay|canh may bay|dong co phan luc','Cánh máy bay có hình đặc biệt để không khí nâng máy bay lên, còn động cơ đẩy máy bay lao về phía trước thật nhanh. Giống như chim lướt trong gió vậy! ✈️'],
+['Bi là ai?','ban la ai|ten gi|ban ten|robo bi|bi la ai|ai tao ra','Bi là Robo Bi, người bạn robot yêu khoa học! Bi trả lời các câu hỏi khoa học cho học sinh tiểu học. 🤖'],
+['Hoa dùng để làm gì?','hoa|bong hoa|canh hoa|hoa huong duong|huong duong','Hoa có màu sắc và mùi thơm để thu hút ong bướm đến giúp thụ phấn. Sau đó hoa kết thành quả chứa hạt, hạt lại mọc thành cây mới. 🌻'],
+['Vì sao lá cây đổi màu, rụng?','la cay rung|la cay vang|la cay doi mau|la vang|la rung|diep luc|la cay xanh|mua thu la','Lá xanh nhờ chất diệp lục giúp làm thức ăn. Mùa thu lạnh, diệp lục mất đi nên lá vàng hoặc đỏ rồi rụng. 🍁']
+];
+function norm(s){return ' '+s.toLowerCase().normalize('NFD').replace(new RegExp('['+String.fromCharCode(768)+'-'+String.fromCharCode(879)+']','g'),'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim()+' '}
+function find(t){var n=norm(t),raw=t.toLowerCase().normalize('NFC'),best=null,bs=0;KB.forEach(function(e){var s=0;e[1].split('|').forEach(function(k){if(k.charAt(0)==='='){if(raw.indexOf(k.slice(1))>-1)s+=3}else if(n.indexOf(' '+k+' ')>-1)s+=k.split(' ').length*2});if(s>bs){bs=s;best=e}});return best}
+var STOP=' vi sao la gi the nao em oi bi cho biet tai ban co khong nhu nao cua va nhung cac mot duoc lam sao ';
+function words(t){return norm(t).trim().split(' ').filter(function(w){return w.length>1&&STOP.indexOf(' '+w+' ')<0})}
+function related(t){var w=words(t),sc=KB.slice(2).map(function(x){var h=norm(x[0]+' '+x[1].replace(/[|=]/g,' ')),s=0;w.forEach(function(k){if(h.indexOf(' '+k)>-1)s++});return{x:x,s:s}}).filter(function(o){return o.s>0}).sort(function(a,b){return b.s-a.s}).slice(0,3).map(function(o){return o.x[0]});return sc}
+async function localAnswer(t){await new Promise(function(ok){setTimeout(ok,300+Math.random()*300)});var e=find(t);if(e)return{text:e[2]};var rel=related(t);if(rel.length)return{text:'Bi chưa chắc em muốn hỏi gì 🤔 Có phải em muốn hỏi một trong các câu này không?',sug:rel};var pool=KB.slice(2).sort(function(){return Math.random()-.5}).slice(0,3).map(function(x){return x[0]});return{text:'Hì, câu này Bi chưa biết rồi 😅 Bi chỉ biết những điều khoa học dành cho học sinh tiểu học thôi. Em thử hỏi Bi một trong các câu dưới đây nhé!',sug:pool}}
+var BOT=`<svg viewBox='0 0 64 64' aria-hidden='true'><line x1='32' y1='6' x2='32' y2='14' stroke='#6c5ce7' stroke-width='3' stroke-linecap='round'/><circle cx='32' cy='6' r='4' fill='#ff7a90'/><rect x='5' y='26' width='7' height='14' rx='3.5' fill='#6c5ce7'/><rect x='52' y='26' width='7' height='14' rx='3.5' fill='#6c5ce7'/><rect x='10' y='14' width='44' height='40' rx='16' fill='#8ec5ff' stroke='#2f7df6' stroke-width='3'/><rect x='16' y='22' width='32' height='24' rx='11' fill='#fff'/><circle cx='25' cy='33' r='5' fill='#16324f'/><circle cx='39' cy='33' r='5' fill='#16324f'/><circle cx='26.8' cy='31.2' r='1.8' fill='#fff'/><circle cx='40.8' cy='31.2' r='1.8' fill='#fff'/><circle cx='19.5' cy='40' r='2.8' fill='#ffb3c1'/><circle cx='44.5' cy='40' r='2.8' fill='#ffb3c1'/><path d='M27 41q5 5 10 0' stroke='#16324f' stroke-width='2.5' fill='none' stroke-linecap='round'/></svg>`;
+var synth=window.speechSynthesis||null,auto=false,cur=null,tok=0;
+function plain(t){return Array.from(t.replace(/[#*_]/g,'')).filter(function(c){var n=c.codePointAt(0);return n<0x2600&&n!==0xFE0F}).join('')}
+function mark(b){if(cur)cur.textContent='🔊 Nghe';cur=b;if(b)b.textContent='⏹ Dừng'}
+function speak(t,btn){if(!synth)return;var was=cur===btn&&synth.speaking;synth.cancel();tok++;if(was){mark(null);return}var id=tok,u=new SpeechSynthesisUtterance(plain(t));u.lang='vi-VN';u.rate=0.9;u.pitch=1.2;var v=synth.getVoices().filter(function(x){return /^vi/i.test(x.lang)})[0];if(v)u.voice=v;u.onend=u.onerror=function(){if(id===tok)mark(null)};mark(btn);synth.speak(u)}
+function addSpk(b,t){if(!synth||!b._row)return;var br=document.createElement('div');br.style.cssText='flex-basis:100%;height:0';var s=document.createElement('button');s.type='button';s.className='spk';s.textContent='🔊 Nghe';s.onclick=function(){speak(t,s)};b._row.appendChild(br);b._row.appendChild(s);if(auto)speak(t,s)}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function fmt(t){
+  var lines=esc(t).split('\n'),out='',list=null;
+  function close(){if(list){out+='</'+list+'>';list=null}}
+  lines.forEach(function(l){
+    l=l.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+    var ul=/^\s*[-*•]\s+(.*)/.exec(l),ol=/^\s*\d+[.)]\s+(.*)/.exec(l);
+    if(ul||ol){var k=ul?'ul':'ol';if(list!==k){close();out+='<'+k+'>';list=k}out+='<li>'+(ul||ol)[1]+'</li>'}
+    else{close();l=l.replace(/^#+\s*/,'');if(l.trim())out+='<p>'+l+'</p>'}
+  });
+  close();return out;
+}
+function add(cls,html){var d=document.createElement('div');d.className='m '+cls;d.innerHTML=html;if(cls==='bot'){var r=document.createElement('div');r.className='row';var a=document.createElement('div');a.className='mini';a.innerHTML=BOT;r.appendChild(a);r.appendChild(d);log.appendChild(r);d._row=r}else{log.appendChild(d)}log.scrollTop=log.scrollHeight;return d}
+function welcome(){
+  var d=add('bot','<p>Xin chào em! 👋 Bi là <b>Robo Bi</b>. Em có thể hỏi Bi về cơ thể người, động vật, cây cối, thời tiết, bầu trời, các vì sao… hoặc bất cứ điều gì em tò mò về khoa học nhé! 🔬</p>');
+  var c=document.createElement('div');c.className='chips';
+  ['Vì sao bầu trời màu xanh?','Vì sao cây cần nước?','Cầu vồng hình thành thế nào?','Vì sao có ngày và đêm?'].forEach(function(s){
+    var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=s;
+    b.onclick=function(){ask(s)};c.appendChild(b)});
+  d.appendChild(c);
+}
+async function ask(text){
+  text=(text||'').trim();if(!text||busy)return;
+  if(synth){synth.cancel();tok++;mark(null)}busy=true;go.disabled=true;q.value='';q.style.height='auto';
+  log.querySelectorAll('.chips').forEach(function(c){c.remove()});
+  add('me','<p>'+esc(text)+'</p>');
+  var b=add('bot','<span class="dots"><span></span><span></span><span></span></span>');
+  hist.push({role:'user',content:text});
+  try{
+    var r=await localAnswer(text);
+    b.innerHTML=fmt(r.text);if(r.sug){var c=document.createElement('div');c.className='chips';r.sug.forEach(function(s){var x=document.createElement('button');x.type='button';x.className='chip';x.textContent=s;x.onclick=function(){ask(s)};c.appendChild(x)});b.appendChild(c)}hist.push({role:'assistant',content:r.text});addSpk(b,r.text);
+  }catch(e){
+    hist.pop();
+    b.innerHTML='<p>'+(e&&e.code==='rate_limited'?'Bi đang hơi bận, em đợi một chút rồi hỏi lại nhé! ⏳':'Bi chưa trả lời được lần này 😢 Em thử hỏi lại nhé.')+'</p>';
+  }finally{busy=false;go.disabled=false;q.focus();log.scrollTop=log.scrollHeight}
+}
+f.addEventListener('submit',function(e){e.preventDefault();ask(q.value)});
+document.querySelector('.av').innerHTML=BOT;
+var at=document.getElementById('aut');
+if(!synth){at.style.display='none'}else{at.onclick=function(){auto=!auto;at.textContent=auto?'🔊 Tự đọc: Bật':'🔇 Tự đọc: Tắt';at.setAttribute('aria-pressed',String(auto));if(!auto){synth.cancel();tok++;mark(null)}}}
+q.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask(q.value)}});
+q.addEventListener('input',function(){q.style.height='auto';q.style.height=Math.min(q.scrollHeight,120)+'px'});
+welcome();
+})();
+</script>
+</body>
+</html>
